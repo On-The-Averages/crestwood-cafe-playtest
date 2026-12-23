@@ -102,6 +102,37 @@ body {
 	font: 12px/1.4 Georgia, serif;
 	text-align: center;
 }
+#update-banner {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	z-index: 20;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	padding: 0.5rem 0.75rem;
+	background: #8a2620;
+	color: #f6ead2;
+	font: bold 14px/1.3 Georgia, serif;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+#update-banner button {
+	font: inherit;
+	border: 0;
+	border-radius: 999px;
+	padding: 0.35rem 0.9rem;
+	background: #f6ead2;
+	color: #3a2410;
+}
+#update-banner button.later {
+	background: transparent;
+	color: #f6ead2;
+	font-weight: normal;
+	text-decoration: underline;
+	padding: 0.35rem 0.3rem;
+}
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="favicon-32.png" />
 <link rel="apple-touch-icon" href="icon-180.png"/>
@@ -163,7 +194,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20935968,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":22135168,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -259,6 +290,37 @@ const engine = new Engine(GODOT_CONFIG);
 		}, displayFailureNotice);
 	}
 }());
+		</script>
+	<div id="update-banner" role="status"><span>A new version is ready.</span><button id="update-now">Refresh</button><button class="later" id="update-later">Later</button></div>
+		<script>
+// The page knows which build it is. When it is opened, or returned to after a while, it asks the site which build
+// is current; if they differ it offers a refresh. Refresh re-checks each file with the site first, so the reload
+// cannot pick up a stale copy of the game.
+(function () {
+	const MINE = "crestwood-cafe/whats-new c834d1e 2026-12-23";
+	const banner = document.getElementById('update-banner');
+	let off = false;
+	async function check() {
+		if (off) return;
+		try {
+			const r = await fetch('build_info.txt?' + Date.now(), {cache: 'no-store'});
+			if (!r.ok) return;
+			const now = (await r.text()).trim();
+			if (now && now !== MINE) banner.style.display = 'flex';
+		} catch (e) {}
+	}
+	document.getElementById('update-later').onclick = function () { off = true; banner.style.display = 'none'; };
+	document.getElementById('update-now').onclick = async function () {
+		banner.firstElementChild.textContent = 'Updating...';
+		try {
+			await Promise.all(['./', 'index.js', 'index.pck', 'index.wasm'].map(f => fetch(f, {cache: 'no-cache'}).then(r => r.arrayBuffer())));
+		} catch (e) {}
+		location.reload();
+	};
+	document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+	setTimeout(check, 8000);
+	setInterval(check, 15 * 60 * 1000);
+})();
 		</script>
 	</body>
 </html>
