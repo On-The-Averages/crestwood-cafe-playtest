@@ -12,14 +12,35 @@
 <style>
 html,body{margin:0;height:100%;background:#070403;color:#f3e3d3;font:16px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none}
 canvas#canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:none}
-#status{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;padding:32px;background:#070403}
-#bar{width:220px;height:6px;border-radius:3px;background:#2a1c15;overflow:hidden}#note,#about-notice{max-width:300px;margin:0 auto;font-size:13px;opacity:.7}#about-notice{opacity:.5;margin-top:18px}
+#status{position:fixed;inset:0;overflow:hidden;background:#070403;transition:opacity 1.2s ease}
+#status.gone{opacity:0;pointer-events:none}
+#card{position:absolute;left:50%;top:50%;aspect-ratio:3/2;min-width:100vw;min-height:100vh;min-height:100dvh;transform:translate(-50%,-50%);background:#120a06 url(title.jpg) center/cover no-repeat}
+#card:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(7,4,3,0) 30%,rgba(7,4,3,.55) 100%)}
+#sign{position:absolute;z-index:1;left:50%;top:35.5%;transform:translate(-50%,-50%);width:min(40%,92vw);text-align:center;animation:rise 1.4s ease both}
+#sign svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.7))}
+#sub{margin-top:.7em;font:600 clamp(9px,1.5vmin + 4px,15px)/1.5 Georgia,'Times New Roman',serif;letter-spacing:.2em;color:#f6e6c4;text-shadow:0 1px 3px #000,0 0 12px #000}
+@keyframes rise{from{opacity:0;transform:translate(-50%,-42%)}to{opacity:1;transform:translate(-50%,-50%)}}
+#foot{position:absolute;z-index:1;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:8px;text-align:center;padding:40px 20px max(16px,env(safe-area-inset-bottom));background:linear-gradient(rgba(7,4,3,0),rgba(7,4,3,.88) 45%)}
+#msg{font:italic 17px Georgia,serif;text-shadow:0 1px 3px #000}
+#bar{width:220px;height:6px;border-radius:3px;background:rgba(42,28,21,.9);overflow:hidden}#note,#about-notice{max-width:340px;margin:0 auto;font-size:12px;opacity:.75}#about-notice{opacity:.55}
 #bar i{display:block;height:100%;width:0;background:#ff7a2e}
+@media (min-aspect-ratio:3/2){#card{top:0;transform:translate(-50%,0)}}
+@media (max-height:480px){#foot{gap:4px;padding-top:24px}#msg{font-size:14px}#note,#about-notice{max-width:620px;font-size:11px}}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0">This browser can't show Hearth.</canvas>
-<div id="status"><div id="msg">Lighting the fire</div><div id="bar"><i id="fill"></i></div><p id="note">About 60 MB the first time. Wi-Fi is kinder.</p><p id="about-notice">Hearth is a free, noncommercial early look made for friends. The people who wander through are affectionate cartoons of real friends. Want something changed or removed? Tell Kyle.</p></div>
+<div id="status"><div id="card"><div id="sign">
+<svg viewBox="0 0 520 96" role="img" aria-label="Fireside Edition">
+<path d="M4 34 L70 30 L70 82 L4 86 L26 60 Z" fill="#6b4423"/><path d="M516 34 L450 30 L450 82 L516 86 L494 60 Z" fill="#6b4423"/>
+<path d="M70 82 L52 70 L52 18 L70 30 Z" fill="#3d2513"/><path d="M450 82 L468 70 L468 18 L450 30 Z" fill="#3d2513"/>
+<path d="M52 18 Q260 2 468 18 L468 70 Q260 54 52 70 Z" fill="#f0dcae" stroke="#8a6230" stroke-width="2"/>
+<path d="M60 25 Q260 10 460 25 M60 63 Q260 48 460 63" fill="none" stroke="#b08d55" stroke-width="1"/>
+<path id="arc" d="M60 54 Q260 38 460 54" fill="none"/>
+<text font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="34" fill="#3a2110" text-anchor="middle"><textPath href="#arc" startOffset="50%">— Fireside Edition —</textPath></text>
+</svg>
+<div id="sub">A CRESTWOOD CAFÉ<br>SEQUEL · BONUS EXPERIENCE</div></div></div>
+<div id="foot"><div id="msg">Lighting the fire</div><div id="bar"><i id="fill"></i></div><p id="note">About 60 MB the first time. Wi-Fi is kinder.</p><p id="about-notice">Hearth is a free, noncommercial early look made for friends. The people who wander through are affectionate cartoons of real friends. Want something changed or removed? Tell Kyle.</p></div></div>
 <script>
 // The engine is stored compressed. Hand it to Godot's loader as if it were the plain file.
 // Some hosts (itch.io among them) unpack .gz files on the way to the browser, so look at what arrived before unpacking it.
@@ -40,12 +61,13 @@ window.fetch = (what, how) => {
 <script src="index.js"></script>
 <script>
 const GODOT_CONFIG = {"args": [], "canvasResizePolicy": 2, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 78624416, "index.wasm": 35376909}, "focusCanvas": true, "gdextensionLibs": []};
+const t0 = performance.now();
 const msg = document.getElementById('msg'), fill = document.getElementById('fill');
 const fail = e => { console.error(e); msg.textContent = 'Hearth could not start: ' + (e && e.message ? e.message : e); document.getElementById('bar').remove(); };
 const missing = Engine.getMissingFeatures({ threads: false });
 if (missing.length) fail(new Error('this browser lacks ' + missing.join(', ')));
 else new Engine(GODOT_CONFIG).startGame({ onProgress: (now, all) => { if (all > 0) fill.style.width = Math.round(100 * now / all) + '%'; } })
-  .then(() => document.getElementById('status').remove(), fail);
+  .then(() => { const s = document.getElementById('status'), wait = Math.max(0, 3500 - (performance.now() - t0)); setTimeout(() => { s.classList.add('gone'); setTimeout(() => s.remove(), 1300); }, wait); }, fail);
 </script>
 </body>
 </html>
